@@ -201,6 +201,10 @@ impl Session {
         &self.id
     }
 
+    pub fn state(&self) -> Result<serde_json::Value, serde_json::Error> {
+        serde_json::to_value(&self.game)
+    }
+
     /// Adds the player to the game if there are not already a member,
     /// unless the game is unable to accept any new players.
     pub fn add_player(&mut self, name: &str) -> Result<(), GameError> {

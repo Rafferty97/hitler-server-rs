@@ -1,13 +1,32 @@
+use crate::game::TestState;
 use crate::session::SessionManager;
-use axum::{extract::State, http::StatusCode, routing::get, Json, Router};
-use serde::Serialize;
+use axum::{
+    extract::{Path, State},
+    http::StatusCode,
+    routing::{get, post},
+    Json, Router,
+};
+use serde::{Deserialize, Serialize};
 use serde_json::json;
 use tokio::net::TcpListener;
+
+#[derive(Deserialize)]
+struct SetTestStateRequest {
+    test_state: TestState,
+}
+
+#[derive(Serialize)]
+struct SetTestStateResponse {
+    success: bool,
+    message: String,
+}
 
 pub async fn make_router(manager: &'static SessionManager) -> Router {
     Router::new()
         .route("/sessions", get(get_sessions))
         .route("/pastgames", get(get_past_games))
+        .route("/game/:id", get(get_game_state))
+        .route("/game/:id/test-state", post(set_test_state))
         .with_state(manager)
 }
 
@@ -39,4 +58,48 @@ async fn get_past_games(State(manager): State<&SessionManager>) -> Result<Json<i
     Ok(Json(json!({
         "games": games
     })))
+}
+
+async fn get_game_state(
+    Path(game_id): Path<String>,
+    State(manager): State<&SessionManager>,
+) -> Result<Json<impl Serialize>, StatusCode> {
+    match manager.find_game(&game_id) {
+        Ok(session_handle) => {
+            let session = session_handle.lock().unwrap();
+            let state = session.state().map_err(|err| {
+                eprintln!("{err:?}");
+                StatusCode::INTERNAL_SERVER_ERROR
+            })?;
+            Ok(Json(state))
+        }
+        Err(_) => Err(StatusCode::NOT_FOUND),
+    }
+}
+
+async fn set_test_state(
+    Path(game_id): Path<String>,
+    State(manager): State<&SessionManager>,
+    Json(request): Json<SetTestStateRequest>,
+) -> Result<Json<SetTestStateResponse>, StatusCode> {
+    match manager.find_game(&game_id) {
+        Ok(session_handle) => {
+            let mut session = session_handle.lock().unwrap();
+
+            match session.mutate_game(|game| {
+                game.set_test_state(request.test_state);
+                Ok(())
+            }) {
+                Ok(()) => Ok(Json(SetTestStateResponse {
+                    success: true,
+                    message: format!("Game state set to {:?}", request.test_state),
+                })),
+                Err(err) => {
+                    eprintln!("Error setting test state: {:?}", err);
+                    Err(StatusCode::BAD_REQUEST)
+                }
+            }
+        }
+        Err(_) => Err(StatusCode::NOT_FOUND),
+    }
 }

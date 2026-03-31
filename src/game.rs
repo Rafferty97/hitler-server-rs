@@ -5,6 +5,7 @@ use self::executive_power::ExecutiveAction;
 pub use self::options::GameOptions;
 use self::party::Party;
 use self::player::{assign_roles, Player, Role};
+pub use self::test_state::TestState;
 pub use self::update::*;
 use self::votes::{MonarchistVotes, Votes};
 use self::{confirmations::Confirmations, government::Government};
@@ -26,6 +27,7 @@ mod party;
 mod player;
 #[cfg(test)]
 mod test;
+mod test_state;
 mod update;
 mod votes;
 
