@@ -36,6 +36,9 @@ pub struct Session {
     db: Database,
     /// Timestamp of the last time this session was interacted with.
     last_ts: Instant,
+    /// Predetermines every game played in this session. This isn't persisted.
+    #[cfg(feature = "test-api")]
+    setup: Option<crate::game::setup::GameSetup>,
 }
 
 pub type SessionHandle = Arc<Mutex<Session>>;
@@ -193,7 +196,15 @@ impl Session {
             updates: watch::channel(GameUpdate::default()).0,
             db,
             last_ts: Instant::now(),
+            #[cfg(feature = "test-api")]
+            setup: None,
         }
+    }
+
+    /// Predetermines every game played in this session.
+    #[cfg(feature = "test-api")]
+    pub fn set_setup(&mut self, setup: crate::game::setup::GameSetup) {
+        self.setup = Some(setup);
     }
 
     /// Gets the unique game ID.
@@ -240,9 +251,8 @@ impl Session {
         self.try_archive();
         let opts = self.game.options();
         let names = self.game.player_names();
-        let seed = rand::thread_rng().next_u64();
         self.game = Game::Playing {
-            game: GameInner::new(opts, &names, seed)?,
+            game: self.deal(opts, &names)?,
             started_ts: chrono::offset::Utc::now(),
             archived: false,
         };
@@ -250,6 +260,15 @@ impl Session {
         self.persist_game().ok();
 
         Ok(())
+    }
+
+    /// Deals a new game.
+    fn deal(&self, opts: GameOptions, names: &[String]) -> Result<GameInner, GameError> {
+        #[cfg(feature = "test-api")]
+        if let Some(setup) = &self.setup {
+            return GameInner::with_setup(opts, names, setup);
+        }
+        GameInner::new(opts, names, rand::thread_rng().next_u64())
     }
 
     /// Performs an action on the game.

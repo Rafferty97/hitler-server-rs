@@ -55,6 +55,17 @@ impl Deck {
         self.deck.shuffle(rng);
     }
 
+    /// Moves the given cards to the top of the deck, such that they are drawn in order.
+    #[cfg(any(test, feature = "test-api"))]
+    pub fn stack(&mut self, cards: &[Party]) -> Result<(), crate::error::GameError> {
+        for card in cards {
+            let idx = self.deck.iter().position(|c| c == card);
+            self.deck.remove(idx.ok_or(crate::error::GameError::InvalidGameSetup)?);
+        }
+        self.deck.extend(cards.iter().rev());
+        Ok(())
+    }
+
     /// Draws the top card from the deck.
     pub fn draw_one(&mut self) -> Party {
         self.deck.pop().unwrap()

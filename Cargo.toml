@@ -3,6 +3,11 @@ name = "hitler-server-rs"
 version = "0.1.0"
 edition = "2021"
 
+[features]
+# Lets clients choose how a game is dealt, for use by automated tests.
+# This would let players cheat, so release builds refuse to compile with it.
+test-api = []
+
 [dependencies]
 anyhow = "1.0.66"
 axum = "0.7.4"

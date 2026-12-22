@@ -18,6 +18,7 @@ pub mod communist_powers;
 pub mod edge_cases;
 // pub mod emergency_powers;  // Temporarily disabled - missing ExecutiveAction variants
 pub mod executive_powers;
+pub mod game_setup;
 pub mod government;
 pub mod initialization;
 pub mod integration;

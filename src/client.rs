@@ -67,6 +67,18 @@ impl<'a> Client<'a> {
         Ok(id)
     }
 
+    /// Creates a new game session with a predetermined setup, returning its ID.
+    #[cfg(feature = "test-api")]
+    pub fn create_test_game(
+        &mut self,
+        options: GameOptions,
+        setup: crate::game::setup::GameSetup,
+    ) -> Result<String, GameError> {
+        let id = self.create_game(options)?;
+        self.manager.find_game(&id)?.lock().unwrap().set_setup(setup);
+        Ok(id)
+    }
+
     /// Joins a game as a board.
     pub fn join_as_board(&mut self, game_id: &str) -> Result<(), GameError> {
         let session = self.manager.find_game(game_id)?;

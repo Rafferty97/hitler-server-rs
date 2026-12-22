@@ -7,6 +7,9 @@ use std::{
 };
 use tokio::net::TcpListener;
 
+#[cfg(all(feature = "test-api", not(debug_assertions)))]
+compile_error!("the `test-api` feature lets players cheat, so it cannot be used in release builds");
+
 mod api;
 mod client;
 mod error;

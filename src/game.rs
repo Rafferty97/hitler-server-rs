@@ -24,6 +24,8 @@ mod government;
 mod options;
 mod party;
 mod player;
+#[cfg(any(test, feature = "test-api"))]
+pub mod setup;
 #[cfg(test)]
 mod test;
 mod update;

@@ -60,9 +60,18 @@ pub async fn accept_connection(stream: TcpStream, manager: &SessionManager) {
 /// A message sent by a game client to the server.
 #[derive(Serialize, Deserialize)]
 enum WsRequest {
-    CreateGame { options: GameOptions },
-    JoinAsBoard { game_id: String },
-    JoinAsPlayer { game_id: String, name: String },
+    CreateGame {
+        options: GameOptions,
+    },
+    #[cfg(feature = "test-api")]
+    CreateTestGame(TestGame),
+    JoinAsBoard {
+        game_id: String,
+    },
+    JoinAsPlayer {
+        game_id: String,
+        name: String,
+    },
     LeaveGame,
     StartGame,
     BoardAction(BoardAction),
@@ -71,11 +80,24 @@ enum WsRequest {
     EndGame,
 }
 
+/// A request to create a game with a predetermined setup.
+#[cfg(feature = "test-api")]
+#[derive(Serialize, Deserialize)]
+struct TestGame {
+    options: GameOptions,
+    setup: crate::game::setup::GameSetup,
+}
+
 /// Processes a request from the client.
 fn process_request(req: WsRequest, client: &mut Client) -> Result<(), GameError> {
     match req {
         WsRequest::CreateGame { options } => {
             let game_id = client.create_game(options)?;
+            client.join_as_board(&game_id)?;
+        }
+        #[cfg(feature = "test-api")]
+        WsRequest::CreateTestGame(TestGame { options, setup }) => {
+            let game_id = client.create_test_game(options, setup)?;
             client.join_as_board(&game_id)?;
         }
         WsRequest::JoinAsBoard { game_id } => {

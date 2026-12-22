@@ -5,6 +5,9 @@ use thiserror::Error;
 pub enum GameError {
     #[error("invalid combination of game options")]
     InvalidGameOptions,
+    #[cfg(any(test, feature = "test-api"))]
+    #[error("the game setup is not possible with these players and options")]
+    InvalidGameSetup,
     #[error("game does not exist")]
     GameNotFound,
     #[error("too few players in the game")]
